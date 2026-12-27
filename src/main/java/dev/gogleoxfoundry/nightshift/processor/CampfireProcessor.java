@@ -57,18 +57,14 @@ public final class CampfireProcessor implements NightshiftProcessor {
                     continue;
                 }
 
-                boolean advanced = false;
-                for (int tick = 0; tick < bonusTicks; tick++) {
-                    if (!context.budget().tryConsume()) {
-                        break;
-                    }
-                    CampfireBlockEntity.cookTick(context.level(), pos, state, campfire);
-                    advanced = true;
+                if (!context.budget().tryConsume()) {
+                    break;
                 }
 
-                if (advanced) {
-                    processedCampfires++;
+                for (int tick = 0; tick < bonusTicks; tick++) {
+                    CampfireBlockEntity.cookTick(context.level(), pos, state, campfire);
                 }
+                processedCampfires++;
             }
         }
 

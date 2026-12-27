@@ -36,7 +36,7 @@ public final class NightshiftConfig {
             .comment("Chunk radius around sleepers to consider.")
             .defineInRange("processingRadius", 2, 0, 8);
         MAX_TOTAL_OPERATIONS_PER_SLEEP = builder
-            .comment("Hard cap on all Nightshift operations per sleep.")
+            .comment("Hard cap on furnaces, campfires and crops processed per sleep, combined.")
             .defineInRange("maxTotalOperationsPerSleep", 128, 0, 4096);
         ENABLE_FURNACES = builder
             .comment("Allows furnace bonus progress.")
