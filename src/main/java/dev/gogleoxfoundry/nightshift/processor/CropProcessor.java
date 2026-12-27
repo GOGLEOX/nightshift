@@ -113,10 +113,11 @@ public final class CropProcessor implements NightshiftProcessor {
     private static BlockPos findCandidateCropPos(LevelChunk chunk, AdvancementContext context, RandomSource random) {
         int localX = random.nextInt(16);
         int localZ = random.nextInt(16);
-        int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, localX, localZ) - 1;
+        int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, localX, localZ);
         int minY = context.level().getMinBuildHeight();
 
-        for (int offset = 0; offset < 3; offset++) {
+        // The crop is the top block in an open field, or up to three blocks under a roof.
+        for (int offset = 0; offset < 4; offset++) {
             int y = topY - offset;
             if (y < minY) {
                 break;
