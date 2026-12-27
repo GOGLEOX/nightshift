@@ -37,7 +37,7 @@ public final class CropProcessor implements NightshiftProcessor {
             return ProcessorResult.none(ID);
         }
 
-        List<LevelChunk> candidateChunks = LoadedChunkScanner.collectNearbyChunks(context, maxCrops);
+        List<LevelChunk> candidateChunks = LoadedChunkScanner.collectNearbyChunks(context);
         if (candidateChunks.isEmpty()) {
             return ProcessorResult.none(ID);
         }

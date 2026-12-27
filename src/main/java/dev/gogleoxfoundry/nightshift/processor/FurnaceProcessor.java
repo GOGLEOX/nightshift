@@ -34,7 +34,7 @@ public final class FurnaceProcessor implements NightshiftProcessor {
         }
 
         int processedFurnaces = 0;
-        List<LevelChunk> candidateChunks = LoadedChunkScanner.collectNearbyChunks(context, maxFurnaces);
+        List<LevelChunk> candidateChunks = LoadedChunkScanner.collectNearbyChunks(context);
 
         for (LevelChunk chunk : candidateChunks) {
             if (processedFurnaces >= maxFurnaces || context.budget().exhausted()) {

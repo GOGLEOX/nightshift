@@ -11,17 +11,12 @@ public final class LoadedChunkScanner {
     private LoadedChunkScanner() {
     }
 
-    public static List<LevelChunk> collectNearbyChunks(AdvancementContext context, int maxChunks) {
-        if (context == null) {
+    public static List<LevelChunk> collectNearbyChunks(AdvancementContext context) {
+        if (context == null || context.sleeperPositions().isEmpty()) {
             return List.of();
         }
 
-        int chunkLimit = Math.max(0, maxChunks);
-        if (chunkLimit == 0 || context.sleeperPositions().isEmpty()) {
-            return List.of();
-        }
-
-        ArrayList<LevelChunk> chunks = new ArrayList<>(Math.min(chunkLimit, 64));
+        ArrayList<LevelChunk> chunks = new ArrayList<>();
         LinkedHashSet<ChunkPos> seen = new LinkedHashSet<>();
         int radius = Math.max(0, context.processingRadius());
 
@@ -29,10 +24,6 @@ public final class LoadedChunkScanner {
             ChunkPos origin = new ChunkPos(sleeperPos);
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
-                    if (chunks.size() >= chunkLimit) {
-                        return chunks;
-                    }
-
                     ChunkPos chunkPos = new ChunkPos(origin.x + dx, origin.z + dz);
                     if (!seen.add(chunkPos)) {
                         continue;
