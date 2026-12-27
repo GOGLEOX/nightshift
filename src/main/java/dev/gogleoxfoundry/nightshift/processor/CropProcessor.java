@@ -79,13 +79,13 @@ public final class CropProcessor implements NightshiftProcessor {
         int growthAttempts,
         AdvancementContext context
     ) {
+        if (!context.budget().tryConsume()) {
+            return false;
+        }
+
         boolean advanced = false;
 
         for (int attempt = 0; attempt < growthAttempts; attempt++) {
-            if (!context.budget().tryConsume()) {
-                break;
-            }
-
             BlockState state = level.getBlockState(pos);
             Block block = state.getBlock();
             if (!isSupportedCrop(block) || !state.isRandomlyTicking()) {
