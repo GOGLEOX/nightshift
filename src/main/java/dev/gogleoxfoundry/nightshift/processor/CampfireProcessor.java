@@ -33,7 +33,7 @@ public final class CampfireProcessor implements NightshiftProcessor {
         }
 
         int processedCampfires = 0;
-        List<LevelChunk> candidateChunks = LoadedChunkScanner.collectNearbyChunks(context, maxCampfires);
+        List<LevelChunk> candidateChunks = LoadedChunkScanner.collectNearbyChunks(context);
 
         for (LevelChunk chunk : candidateChunks) {
             if (processedCampfires >= maxCampfires || context.budget().exhausted()) {
