@@ -7,7 +7,7 @@ Nightshift is a small Forge mod for 1.20.1 that lets a few basic survival system
 - furnaces can process part of a smelt during sleep
 - smokers and blast furnaces can move forward too
 - campfires keep cooking
-- crops can get partial growth ticks
+- crops can get partial growth ticks, including most modded crops
 - sleep processing values are configurable
 
 That scope is narrow on purpose.

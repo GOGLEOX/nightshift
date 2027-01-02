@@ -11,7 +11,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.PitcherCropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,24 +67,12 @@ public final class CropProcessor implements NightshiftProcessor {
 
         for (int attempt = 0; attempt < growthAttempts; attempt++) {
             BlockState state = level.getBlockState(pos);
-            Block block = state.getBlock();
-            if (!isSupportedCrop(block) || !state.isRandomlyTicking()) {
+            if (!isGrowingCrop(state)) {
                 break;
             }
 
-            if (block instanceof CropBlock cropBlock) {
-                cropBlock.randomTick(state, level, pos, random);
-                advanced = true;
-                continue;
-            }
-
-            if (block instanceof PitcherCropBlock pitcherCropBlock) {
-                pitcherCropBlock.randomTick(state, level, pos, random);
-                advanced = true;
-                continue;
-            }
-
-            break;
+            state.randomTick(level, pos, random);
+            advanced = true;
         }
 
         return advanced;
@@ -122,15 +109,8 @@ public final class CropProcessor implements NightshiftProcessor {
     }
 
     private static boolean isGrowingCrop(BlockState state) {
-        return isSupportedCrop(state.getBlock()) && state.isRandomlyTicking();
-    }
-
-    private static boolean isSupportedCrop(Block block) {
-        return block == Blocks.WHEAT
-            || block == Blocks.CARROTS
-            || block == Blocks.POTATOES
-            || block == Blocks.BEETROOTS
-            || block == Blocks.TORCHFLOWER_CROP
-            || block == Blocks.PITCHER_CROP;
+        Block block = state.getBlock();
+        // Most modded crops extend CropBlock, and so do all vanilla ones except the pitcher plant.
+        return (block instanceof CropBlock || block instanceof PitcherCropBlock) && state.isRandomlyTicking();
     }
 }
