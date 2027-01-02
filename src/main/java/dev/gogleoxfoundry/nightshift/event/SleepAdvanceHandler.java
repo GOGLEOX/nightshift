@@ -8,6 +8,7 @@ import dev.gogleoxfoundry.nightshift.util.AdvancementContext;
 import dev.gogleoxfoundry.nightshift.util.NightshiftLog;
 import dev.gogleoxfoundry.nightshift.util.PerformanceBudget;
 import java.util.ArrayList;
+import java.util.StringJoiner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +25,7 @@ public final class SleepAdvanceHandler {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
+        NightshiftConfig.reloadIfFileChanged();
         if (!NightshiftConfig.ENABLE_NIGHTSHIFT.get()) {
             return;
         }
@@ -52,6 +54,9 @@ public final class SleepAdvanceHandler {
             new PerformanceBudget(NightshiftConfig.maxTotalOperationsPerSleep())
         );
 
+        long started = System.nanoTime();
+        StringJoiner summary = new StringJoiner(", ");
+
         for (NightshiftProcessor processor : NightshiftProcessorRegistry.all()) {
             if (context.budget().exhausted()) {
                 break;
@@ -63,18 +68,19 @@ public final class SleepAdvanceHandler {
                     NightshiftLog.LOGGER.error("Nightshift processor {} returned null result", processor.id());
                     continue;
                 }
-                if (debugLogging) {
-                    NightshiftLog.LOGGER.debug(
-                        "Nightshift processor {} completed with reported={} budgetUsed={} budgetRemaining={}",
-                        result.processorId(),
-                        result.operationsUsed(),
-                        context.budget().operationsUsed(),
-                        context.budget().remainingOperations()
-                    );
-                }
+                summary.add(processor.id() + " " + result.operationsUsed());
             } catch (Throwable throwable) {
                 NightshiftLog.LOGGER.error("Nightshift processor {} failed", processor.id(), throwable);
             }
+        }
+
+        if (debugLogging) {
+            NightshiftLog.LOGGER.info(
+                "Nightshift overnight: {} (sleeping players: {}, took {} ms)",
+                summary,
+                sleeperPositions.size(),
+                (System.nanoTime() - started) / 1_000_000L
+            );
         }
     }
 }
