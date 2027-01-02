@@ -25,7 +25,9 @@ The other direction is fake ticking, automation creep, machine boosting, weird s
 1. Install Forge for Minecraft 1.20.1.
 2. Drop Nightshift into the `mods` folder.
 3. Launch once so config files generate.
-4. Adjust the sleep values if the defaults feel too loose for your world.
+4. Adjust the values in `config/nightshift-common.toml` if the defaults feel too loose for your world. Changes apply at the next sleep.
+
+On a server, only the server needs the mod.
 
 Optional compatibility with Configured is included if you want in-game config access.
 
