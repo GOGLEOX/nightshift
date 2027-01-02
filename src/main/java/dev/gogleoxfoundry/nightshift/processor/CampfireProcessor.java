@@ -7,10 +7,8 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.CampfireBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
 
 public final class CampfireProcessor implements NightshiftProcessor {
     private static final String ID = "campfire";
@@ -33,42 +31,30 @@ public final class CampfireProcessor implements NightshiftProcessor {
         }
 
         int processedCampfires = 0;
-        List<LevelChunk> candidateChunks = LoadedChunkScanner.collectNearbyChunks(context);
+        List<CampfireBlockEntity> campfires = LoadedChunkScanner.collectNearest(
+            context,
+            CampfireBlockEntity.class,
+            campfire -> isLit(campfire.getBlockState()) && !isEmpty(campfire)
+        );
 
-        for (LevelChunk chunk : candidateChunks) {
-            if (processedCampfires >= maxCampfires || context.budget().exhausted()) {
+        for (CampfireBlockEntity campfire : campfires) {
+            if (processedCampfires >= maxCampfires || !context.budget().tryConsume()) {
                 break;
             }
 
-            for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-                if (processedCampfires >= maxCampfires || context.budget().exhausted()) {
-                    break;
-                }
-                if (!(blockEntity instanceof CampfireBlockEntity campfire)) {
-                    continue;
-                }
-                if (isEmpty(campfire)) {
-                    continue;
-                }
-
-                BlockPos pos = campfire.getBlockPos();
-                BlockState state = context.level().getBlockState(pos);
-                if (!state.hasProperty(CampfireBlock.LIT) || !state.getValue(CampfireBlock.LIT)) {
-                    continue;
-                }
-
-                if (!context.budget().tryConsume()) {
-                    break;
-                }
-
-                for (int tick = 0; tick < bonusTicks; tick++) {
-                    CampfireBlockEntity.cookTick(context.level(), pos, state, campfire);
-                }
-                processedCampfires++;
+            BlockPos pos = campfire.getBlockPos();
+            BlockState state = campfire.getBlockState();
+            for (int tick = 0; tick < bonusTicks; tick++) {
+                CampfireBlockEntity.cookTick(context.level(), pos, state, campfire);
             }
+            processedCampfires++;
         }
 
         return new ProcessorResult(ID, processedCampfires);
+    }
+
+    private static boolean isLit(BlockState state) {
+        return state.hasProperty(CampfireBlock.LIT) && state.getValue(CampfireBlock.LIT);
     }
 
     private static boolean isEmpty(CampfireBlockEntity campfire) {
