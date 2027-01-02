@@ -33,15 +33,13 @@ Optional compatibility with Configured is included if you want in-game config ac
 
 ## Compatibility
 
-Right now this is closer to "works best with vanilla-style logic" than "broadly tested."
+Works with vanilla furnaces, campfires and crops, and with modded crops that use the normal crop code. Farmer's Delight cabbages and onions grow; its tomatoes use their own code and do not.
 
-Known rough spots:
+Worth knowing:
 
-- some modded machines do not respond correctly
-- multiplayer balance still needs work
-- crop acceleration may feel too aggressive on some servers
-- very large farms can progress faster than expected
-- edge-case interactions probably still exist
+- modded machines that are not built on the vanilla furnace are left alone
+- when several players sleep, they take turns, so everyone's base gets some of the night
+- very large farms only move a little per night on the default limits
 
 ## Known limitations
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 - Furnaces and campfires nearest the beds go first. In a base with more than 16 of either, the ones beside you could be skipped.
 - When several players sleep, they take turns. One big base no longer uses up the night for everyone else.
 - Every growing crop in range can be picked now. Small fields were mostly missed, and crops deep under a roof or underground were never found.
