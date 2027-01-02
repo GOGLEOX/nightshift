@@ -3,10 +3,11 @@ package dev.gogleoxfoundry.nightshift.processor;
 import dev.gogleoxfoundry.nightshift.config.NightshiftConfig;
 import dev.gogleoxfoundry.nightshift.util.AdvancementContext;
 import dev.gogleoxfoundry.nightshift.util.LoadedChunkScanner;
-import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -15,7 +16,7 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.PitcherCropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
 public final class CropProcessor implements NightshiftProcessor {
     private static final String ID = "crop";
@@ -37,35 +38,15 @@ public final class CropProcessor implements NightshiftProcessor {
             return ProcessorResult.none(ID);
         }
 
-        List<LevelChunk> candidateChunks = LoadedChunkScanner.collectNearbyChunks(context);
-        if (candidateChunks.isEmpty()) {
-            return ProcessorResult.none(ID);
-        }
-
-        ServerLevel level = context.level();
+        List<BlockPos> crops = findGrowingCrops(context);
         RandomSource random = context.random();
-        Set<BlockPos> visitedCrops = new LinkedHashSet<>();
         int processedCrops = 0;
-        int samplesPerChunk = Math.max(8, growthAttempts * 4);
 
-        for (LevelChunk chunk : candidateChunks) {
-            if (processedCrops >= maxCrops || context.budget().exhausted()) {
-                break;
-            }
-
-            for (int sample = 0; sample < samplesPerChunk; sample++) {
-                if (processedCrops >= maxCrops || context.budget().exhausted()) {
-                    break;
-                }
-
-                BlockPos cropPos = findCandidateCropPos(chunk, context, random);
-                if (cropPos == null || !visitedCrops.add(cropPos.immutable())) {
-                    continue;
-                }
-
-                if (advanceCrop(level, cropPos, random, growthAttempts, context)) {
-                    processedCrops++;
-                }
+        for (int i = 0; i < crops.size() && processedCrops < maxCrops && !context.budget().exhausted(); i++) {
+            // Draw at random so every field in range gets a share.
+            Collections.swap(crops, i, i + random.nextInt(crops.size() - i));
+            if (advanceCrop(context.level(), crops.get(i), random, growthAttempts, context)) {
+                processedCrops++;
             }
         }
 
@@ -110,37 +91,38 @@ public final class CropProcessor implements NightshiftProcessor {
         return advanced;
     }
 
-    private static BlockPos findCandidateCropPos(LevelChunk chunk, AdvancementContext context, RandomSource random) {
-        int localX = random.nextInt(16);
-        int localZ = random.nextInt(16);
-        int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, localX, localZ);
-        int minY = context.level().getMinBuildHeight();
+    private static List<BlockPos> findGrowingCrops(AdvancementContext context) {
+        List<BlockPos> crops = new ArrayList<>();
+        for (LevelChunk chunk : LoadedChunkScanner.collectNearbyChunks(context)) {
+            LevelChunkSection[] sections = chunk.getSections();
+            for (int index = 0; index < sections.length; index++) {
+                LevelChunkSection section = sections[index];
+                // Checks the section's short list of block types, so sections without crops cost next to nothing.
+                if (!section.maybeHas(CropProcessor::isGrowingCrop)) {
+                    continue;
+                }
 
-        // The crop is the top block in an open field, or up to three blocks under a roof.
-        for (int offset = 0; offset < 4; offset++) {
-            int y = topY - offset;
-            if (y < minY) {
-                break;
-            }
-
-            BlockPos pos = new BlockPos(chunk.getPos().getMinBlockX() + localX, y, chunk.getPos().getMinBlockZ() + localZ);
-            BlockState state = context.level().getBlockState(pos);
-            Block block = state.getBlock();
-            if (!isSupportedCrop(block) || !state.isRandomlyTicking()) {
-                continue;
-            }
-
-            if (block == Blocks.PITCHER_CROP) {
-                BlockPos below = pos.below();
-                if (context.level().getBlockState(below).is(Blocks.PITCHER_CROP)) {
-                    return below;
+                BlockPos origin = new BlockPos(
+                    chunk.getPos().getMinBlockX(),
+                    SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index)),
+                    chunk.getPos().getMinBlockZ()
+                );
+                for (int y = 0; y < 16; y++) {
+                    for (int z = 0; z < 16; z++) {
+                        for (int x = 0; x < 16; x++) {
+                            if (isGrowingCrop(section.getBlockState(x, y, z))) {
+                                crops.add(origin.offset(x, y, z));
+                            }
+                        }
+                    }
                 }
             }
-
-            return pos;
         }
+        return crops;
+    }
 
-        return null;
+    private static boolean isGrowingCrop(BlockState state) {
+        return isSupportedCrop(state.getBlock()) && state.isRandomlyTicking();
     }
 
     private static boolean isSupportedCrop(Block block) {
