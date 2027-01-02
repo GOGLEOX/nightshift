@@ -4,7 +4,6 @@ import dev.gogleoxfoundry.nightshift.config.NightshiftConfig;
 import dev.gogleoxfoundry.nightshift.util.AdvancementContext;
 import dev.gogleoxfoundry.nightshift.util.LoadedChunkScanner;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -37,14 +36,18 @@ public final class CropProcessor implements NightshiftProcessor {
             return ProcessorResult.none(ID);
         }
 
+        // Random order, so every field in range gets a share.
         List<BlockPos> crops = findGrowingCrops(context);
+        LoadedChunkScanner.shuffle(crops, context.random());
+        crops = LoadedChunkScanner.takeTurns(context, crops, pos -> pos);
         RandomSource random = context.random();
         int processedCrops = 0;
 
-        for (int i = 0; i < crops.size() && processedCrops < maxCrops && !context.budget().exhausted(); i++) {
-            // Draw at random so every field in range gets a share.
-            Collections.swap(crops, i, i + random.nextInt(crops.size() - i));
-            if (advanceCrop(context.level(), crops.get(i), random, growthAttempts, context)) {
+        for (BlockPos pos : crops) {
+            if (processedCrops >= maxCrops || context.budget().exhausted()) {
+                break;
+            }
+            if (advanceCrop(context.level(), pos, random, growthAttempts, context)) {
                 processedCrops++;
             }
         }

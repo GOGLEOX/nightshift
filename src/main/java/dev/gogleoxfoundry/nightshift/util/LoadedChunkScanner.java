@@ -1,11 +1,14 @@
 package dev.gogleoxfoundry.nightshift.util;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -43,7 +46,7 @@ public final class LoadedChunkScanner {
         return chunks;
     }
 
-    /** Matching block entities in range, closest to a sleeper first. */
+    /** Matching block entities in range, in the order they should be helped. */
     public static <T extends BlockEntity> List<T> collectNearest(
         AdvancementContext context,
         Class<T> type,
@@ -58,14 +61,57 @@ public final class LoadedChunkScanner {
             }
         }
 
-        found.sort(Comparator.comparingDouble(blockEntity -> distanceToSleeper(context, blockEntity.getBlockPos())));
-        return found;
+        List<BlockPos> sleepers = context.sleeperPositions();
+        found.sort(Comparator.comparingDouble(blockEntity -> {
+            BlockPos pos = blockEntity.getBlockPos();
+            return sleepers.get(nearestSleeper(sleepers, pos)).distSqr(pos);
+        }));
+        return takeTurns(context, found, BlockEntity::getBlockPos);
     }
 
-    private static double distanceToSleeper(AdvancementContext context, BlockPos pos) {
-        double nearest = Double.MAX_VALUE;
-        for (BlockPos sleeperPos : context.sleeperPositions()) {
-            nearest = Math.min(nearest, sleeperPos.distSqr(pos));
+    /**
+     * Gives each target to its nearest sleeper, then takes one per sleeper in turns, so a big base cannot use up the
+     * night for everyone else. Keeps the given order within each sleeper's share.
+     */
+    public static <T> List<T> takeTurns(AdvancementContext context, List<T> targets, Function<? super T, BlockPos> position) {
+        List<BlockPos> sleepers = context.sleeperPositions();
+        if (sleepers.size() < 2) {
+            return targets;
+        }
+
+        List<List<T>> shares = new ArrayList<>();
+        for (int i = 0; i < sleepers.size(); i++) {
+            shares.add(new ArrayList<>());
+        }
+        for (T target : targets) {
+            shares.get(nearestSleeper(sleepers, position.apply(target))).add(target);
+        }
+        // With more sleepers than slots, a different one should miss out each night.
+        shuffle(shares, context.random());
+
+        List<T> ordered = new ArrayList<>(targets.size());
+        for (int turn = 0; ordered.size() < targets.size(); turn++) {
+            for (List<T> share : shares) {
+                if (turn < share.size()) {
+                    ordered.add(share.get(turn));
+                }
+            }
+        }
+        return ordered;
+    }
+
+    public static void shuffle(List<?> list, RandomSource random) {
+        for (int i = list.size() - 1; i > 0; i--) {
+            Collections.swap(list, i, random.nextInt(i + 1));
+        }
+    }
+
+    private static int nearestSleeper(List<BlockPos> sleepers, BlockPos pos) {
+        int nearest = 0;
+        for (int i = 1; i < sleepers.size(); i++) {
+            if (sleepers.get(i).distSqr(pos) < sleepers.get(nearest).distSqr(pos)) {
+                nearest = i;
+            }
         }
         return nearest;
     }

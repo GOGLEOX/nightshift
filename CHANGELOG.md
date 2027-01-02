@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Furnaces and campfires nearest the beds go first. In a base with more than 16 of either, the ones beside you could be skipped.
+- When several players sleep, they take turns. One big base no longer uses up the night for everyone else.
 - Every growing crop in range can be picked now. Small fields were mostly missed, and crops deep under a roof or underground were never found.
 - Modded crops built on Minecraft's normal crop code grow overnight too, within the same limit. Crops with fully custom code may still be skipped.
 - Furnaces with a full output slot are skipped, so they no longer burn extra fuel for nothing.
